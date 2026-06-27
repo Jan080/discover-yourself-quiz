@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discover Yourself</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #e0f0ff 0%, #f5e8ff 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 40px rgba(80, 60, 160, 0.12);
+      padding: 48px 40px;
+      max-width: 560px;
+      width: 100%;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      margin-bottom: 36px;
+    }
+    .progress-label {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 8px;
+      letter-spacing: .03em;
+    }
+    .progress-track {
+      height: 6px;
+      background: #ede9f8;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7c5ce8, #a78bfa);
+      border-radius: 99px;
+      transition: width .4s ease;
+    }
+
+    /* Step */
+    .step { display: none; animation: fadeIn .35s ease; }
+    .step.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #2d1f6e;
+      margin-bottom: 28px;
+      line-height: 1.35;
+    }
+
+    /* Text input */
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 16px;
+      border: 2px solid #ddd6fe;
+      border-radius: 12px;
+      outline: none;
+      color: #333;
+      transition: border-color .2s;
+    }
+    input[type="text"]:focus { border-color: #7c5ce8; }
+
+    /* Radio options */
+    .options { display: flex; flex-direction: column; gap: 12px; }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      border: 2px solid #ede9f8;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .option:hover { border-color: #a78bfa; background: #f8f5ff; }
+    .option input[type="radio"] { display: none; }
+    .option.selected { border-color: #7c5ce8; background: #f3eeff; }
+
+    .radio-dot {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid #c4b5fd;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s;
+    }
+    .option.selected .radio-dot { border-color: #7c5ce8; }
+    .radio-dot::after {
+      content: '';
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #7c5ce8;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .option.selected .radio-dot::after { opacity: 1; }
+
+    .option-text { font-size: 15px; color: #333; line-height: 1.3; }
+
+    /* Buttons */
+    .btn-row { margin-top: 32px; display: flex; gap: 12px; }
+
+    button {
+      padding: 14px 28px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .1s, box-shadow .2s;
+    }
+    button:active { transform: scale(.97); }
+
+    .btn-next {
+      background: linear-gradient(135deg, #7c5ce8, #a78bfa);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(124,92,232,.35);
+    }
+    .btn-next:hover { box-shadow: 0 6px 20px rgba(124,92,232,.45); }
+
+    .btn-back {
+      background: #f3eeff;
+      color: #7c5ce8;
+    }
+    .btn-back:hover { background: #ede9f8; }
+
+    .error-msg {
+      color: #e53e3e;
+      font-size: 13px;
+      margin-top: 10px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* Result */
+    #result-box {
+      background: linear-gradient(135deg, #f3eeff, #e0f0ff);
+      border-radius: 16px;
+      padding: 28px 24px;
+      font-size: 17px;
+      line-height: 1.7;
+      color: #2d1f6e;
+      font-style: italic;
+    }
+
+    .result-icon {
+      font-size: 48px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .btn-restart {
+      background: #f3eeff;
+      color: #7c5ce8;
+      margin-top: 20px;
+      width: 100%;
+    }
+    .btn-restart:hover { background: #ede9f8; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <div class="progress-wrap">
+    <div class="progress-label" id="progress-label">Question 1 of 6</div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:16.6%"></div></div>
+  </div>
+
+  <!-- Step 1: Name -->
+  <div class="step active" id="step-1">
+    <h2>What's your first name?</h2>
+    <input type="text" id="name-input" placeholder="e.g. John" autocomplete="off" />
+    <div class="error-msg" id="err-1">Please enter your name to continue.</div>
+    <div class="btn-row">
+      <button class="btn-next" onclick="nextStep(1)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Personality -->
+  <div class="step" id="step-2">
+    <h2>How would you describe yourself?</h2>
+    <div class="options" id="opts-2">
+      <label class="option" onclick="selectOption(this,'q2')">
+        <input type="radio" name="q2" value="introvert" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Introvert — I recharge in quiet and alone time</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q2')">
+        <input type="radio" name="q2" value="extrovert" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Extrovert — I thrive around people and energy</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q2')">
+        <input type="radio" name="q2" value="ambivert" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Somewhere in between — it depends on the day</span>
+      </label>
+    </div>
+    <div class="error-msg" id="err-2">Please choose an option to continue.</div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="prevStep(2)">&larr; Back</button>
+      <button class="btn-next" onclick="nextStep(2)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Strength -->
+  <div class="step" id="step-3">
+    <h2>What is your greatest strength?</h2>
+    <div class="options" id="opts-3">
+      <label class="option" onclick="selectOption(this,'q3')">
+        <input type="radio" name="q3" value="communication" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Communication — I connect with people naturally</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q3')">
+        <input type="radio" name="q3" value="analytical" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Analytical thinking — I love solving complex problems</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q3')">
+        <input type="radio" name="q3" value="creativity" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Creativity — I come up with fresh ideas and solutions</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q3')">
+        <input type="radio" name="q3" value="empathy" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Empathy — I understand and support others deeply</span>
+      </label>
+    </div>
+    <div class="error-msg" id="err-3">Please choose an option to continue.</div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="prevStep(3)">&larr; Back</button>
+      <button class="btn-next" onclick="nextStep(3)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Responsibility -->
+  <div class="step" id="step-4">
+    <h2>How would you rate your sense of responsibility?</h2>
+    <div class="options" id="opts-4">
+      <label class="option" onclick="selectOption(this,'q4')">
+        <input type="radio" name="q4" value="very" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Very responsible — I always follow through</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q4')">
+        <input type="radio" name="q4" value="fairly" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Fairly responsible — I'm reliable most of the time</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q4')">
+        <input type="radio" name="q4" value="working" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Working on it — I'm building this habit</span>
+      </label>
+    </div>
+    <div class="error-msg" id="err-4">Please choose an option to continue.</div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="prevStep(4)">&larr; Back</button>
+      <button class="btn-next" onclick="nextStep(4)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Improve -->
+  <div class="step" id="step-5">
+    <h2>What do you most want to improve in?</h2>
+    <div class="options" id="opts-5">
+      <label class="option" onclick="selectOption(this,'q5')">
+        <input type="radio" name="q5" value="time" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Time management — making the most of every hour</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q5')">
+        <input type="radio" name="q5" value="organisation" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Organisation — keeping things structured and clear</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q5')">
+        <input type="radio" name="q5" value="confidence" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Confidence — believing in myself more</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q5')">
+        <input type="radio" name="q5" value="focus" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Focus — staying on task without getting distracted</span>
+      </label>
+    </div>
+    <div class="error-msg" id="err-5">Please choose an option to continue.</div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="prevStep(5)">&larr; Back</button>
+      <button class="btn-next" onclick="nextStep(5)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 6: Mood -->
+  <div class="step" id="step-6">
+    <h2>How are you feeling today?</h2>
+    <div class="options" id="opts-6">
+      <label class="option" onclick="selectOption(this,'q6')">
+        <input type="radio" name="q6" value="great" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Great — full of energy and ready to go!</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q6')">
+        <input type="radio" name="q6" value="good" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Good — solid, steady, moving forward</span>
+      </label>
+      <label class="option" onclick="selectOption(this,'q6')">
+        <input type="radio" name="q6" value="meh" />
+        <div class="radio-dot"></div>
+        <span class="option-text">Could be better — but I'm here and that counts</span>
+      </label>
+    </div>
+    <div class="error-msg" id="err-6">Please choose an option to continue.</div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="prevStep(6)">&larr; Back</button>
+      <button class="btn-next" onclick="showResult()">See my result &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="step" id="step-result">
+    <div class="result-icon">✨</div>
+    <div id="result-box"></div>
+    <button class="btn-restart" onclick="restart()">&#8635; Start over</button>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL = 6;
+  let current = 1;
+
+  function updateProgress(step) {
+    const pct = (step / TOTAL) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-label').textContent =
+      step <= TOTAL ? `Question ${step} of ${TOTAL}` : 'Your result';
+  }
+
+  function showStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById(n <= TOTAL ? `step-${n}` : 'step-result').classList.add('active');
+    current = n;
+    updateProgress(n);
+  }
+
+  function selectOption(el, name) {
+    document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+      r.closest('.option').classList.remove('selected');
+    });
+    el.classList.add('selected');
+    el.querySelector('input[type="radio"]').checked = true;
+  }
+
+  function getRadio(name) {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : null;
+  }
+
+  function nextStep(step) {
+    if (step === 1) {
+      const name = document.getElementById('name-input').value.trim();
+      if (!name) { document.getElementById('err-1').classList.add('show'); return; }
+      document.getElementById('err-1').classList.remove('show');
+    } else {
+      const val = getRadio(`q${step}`);
+      if (!val) { document.getElementById(`err-${step}`).classList.add('show'); return; }
+      document.getElementById(`err-${step}`).classList.remove('show');
+    }
+    showStep(step + 1);
+  }
+
+  function prevStep(step) { showStep(step - 1); }
+
+  function showResult() {
+    const val = getRadio('q6');
+    if (!val) { document.getElementById('err-6').classList.add('show'); return; }
+    document.getElementById('err-6').classList.remove('show');
+
+    const name      = document.getElementById('name-input').value.trim();
+    const style     = getRadio('q2');
+    const strength  = getRadio('q3');
+    const resp      = getRadio('q4');
+    const improve   = getRadio('q5');
+    const mood      = getRadio('q6');
+
+    document.getElementById('result-box').innerHTML = buildResult(name, style, strength, resp, improve, mood);
+    showStep(TOTAL + 1);
+    document.getElementById('progress-label').textContent = 'Your result';
+    document.getElementById('progress-fill').style.width = '100%';
+  }
+
+  function buildResult(name, style, strength, resp, improve, mood) {
+    const stylePhrases = {
+      introvert: `As an introvert, you have a depth and thoughtfulness that others truly admire.`,
+      extrovert: `As an extrovert, you bring warmth and energy that lifts every room you walk into.`,
+      ambivert:  `Your ability to adapt — sometimes quiet, sometimes outgoing — makes you uniquely versatile.`
+    };
+
+    const strengthPhrases = {
+      communication: `Your gift for communication means you can build bridges where others see walls.`,
+      analytical:    `Your analytical mind cuts through complexity and finds clarity where others feel lost.`,
+      creativity:    `Your creativity is a superpower — you see possibilities that simply don't exist for everyone else.`,
+      empathy:       `Your deep empathy makes you someone people trust and turn to when it truly matters.`
+    };
+
+    const respPhrases = {
+      very:    `Your strong sense of responsibility is the quiet foundation of everything you achieve.`,
+      fairly:  `Your reliability is something people count on — and that's no small thing.`,
+      working: `The fact that you're building your sense of responsibility shows real self-awareness and courage.`
+    };
+
+    const improvePhrases = {
+      time:         `Time management is your next frontier — and with your character, you'll master it sooner than you think.`,
+      organisation: `Getting more organised will unlock a whole new level of ease in your daily life — and you're already on that path.`,
+      confidence:   `More confidence is coming — because the more you show up, the more evidence you'll have of what you're truly capable of.`,
+      focus:        `Sharpening your focus will multiply everything you're already good at — and you have everything it takes to get there.`
+    };
+
+    const moodPhrases = {
+      great: `You're already in great shape today — let that energy carry you through every moment ahead.`,
+      good:  `Steady and solid — today is yours to make the most of, and we believe you will.`,
+      meh:   `Even on tougher days, showing up is the bravest thing you can do — and you did. That matters.`
+    };
+
+    return `"${name}, ${stylePhrases[style]} ${strengthPhrases[strength]} ${respPhrases[resp]} ${improvePhrases[improve]} ${moodPhrases[mood]}"`;
+  }
+
+  function restart() {
+    document.getElementById('name-input').value = '';
+    document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+    document.querySelectorAll('.error-msg').forEach(e => e.classList.remove('show'));
+    showStep(1);
+  }
+</script>
+</body>
+</html>
